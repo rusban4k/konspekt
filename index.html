@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Конспект по сетям</title>
+
+    <!-- Подключение CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Адаптивность -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+<h1>Задание на практико-ориентированный экзамен</h1>
+
+<section>
+<h2>Часть 1. Базовая настройка</h2>
+
+<h3>Сетевое оборудование</h3>
+
+<div class="requirements">
+    <h4>Цель настройки</h4>
+
+    <p>Для S1, S2, S3, R1, R2, ISP</p>
+
+    <p>Выполнить требования:</p>
+
+    <ul>
+        <li>Настроить hostname</li>
+        <li>Настроить domain-name = futuregadgetlab.com</li>
+        <li>Создать пользователя Admin с паролем 1@tuTTuru@1 как secret (хэшированным)</li>
+        <li>Установить пароль enable secret IBTKS</li>
+        <li>Включить SSHv2 + RSA 2048</li>
+        <li>Разрешить SSH вход всем пользователям, включая root/Admin</li>
+        <li>Отключить все неиспользуемые порты</li>
+    </ul>
+</div>
+
+<pre>
+hostname &lt;DEVICE_NAME&gt; - выдаем имя по топологии
+</pre>
+
+<pre>
+ip domain-name futuregadgetlab.com – устанавливаем доменное имя
+</pre>
+
+<pre>
+username Admin secret 1@tuTTuru@1 – создаем пользователя с хеш-паролем
+</pre>
+
+<pre>
+enable secret IBTKS – ставим пароль в привегилированный режим
+</pre>
+
+<pre>
+ip ssh version 2 – ставим версию ssh 2
+</pre>
+
+<pre>
+crypto key generate rsa modulus 2048 – генерируем RSA ключ
+</pre>
+
+<p>Настройка VTY линий для SSH</p>
+
+<pre>
+line vty 0 15
+ login local - требует локального пользователя (наш Admin)
+ transport input ssh - отключает Telnet (безопасно)
+exit
+</pre>
+
+<p>Отключение неиспользуемых портов (пример)</p>
+
+<pre>
+interface range fa0/3 – 24 – выбираем не используемые порты
+ shutdown - выкл
+exit
+</pre>
+
+<p>Сохраняем конфигурацию</p>
+
+<pre>
+end
+write memory
+</pre>
+
+<h3>Windows Server 2019 (с графической оболочкой)</h3>
+
+<div class="requirements">
+    <h4>Цель настройки по требованиям</h4>
+
+    <p>На Windows Server 2019 (GUI) нужно:</p>
+
+    <ul>
+        <li>Настроить имя компьютера</li>
+        <li>Настроить сетевые параметры: (IP, маска, шлюз, DNS)</li>
+        <li>Установить OpenSSH Server (для SSH v2)</li>
+        <li>Разрешить SSH доступ всем пользователям</li>
+        <li>Изменить имя – через панель управления меняем имя сервера</li>
+        <li>Настроить сетевые параметры – настроить сетевой адаптер</li>
+    </ul>
+</div>
+
+
+<p>Изменить имя – через панель управления меняем имя сервера</p>
+
+<p>Настроить сетевые параметры – настроить сетевой адаптер</p>
+
+<p>Пример:</p>
+
+<pre>
+IP address: 10.0.10.10
+Маска: 255.255.255.0
+Основной шлюз: 10.0.10.1
+DNS: &lt;адрес DNS сервера или самого себя&gt;
+</pre>
+
+<p>Установка и настройка SSH</p>
+
+<p>По требованию:</p>
+
+<p>Разрешить SSH-доступ всем пользователям, включая root/Admin.</p>
+
+<p>Шаг 1: Установка OpenSSH Server</p>
+
+<pre>
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+</pre>
+
+<p>Шаг 2: Запуск и автозапуск службы</p>
+
+<pre>
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+</pre>
+
+<p>Шаг 3: Проверка статуса</p>
+
+<pre>
+Get-Service sshd
+</pre>
+
+<p>Ожидаем Status = Running.</p>
+
+<p>Разрешаем SSH в файрволе</p>
+
+<p>По умолчанию порт 22 закрыт.</p>
+
+<p>Открываем:</p>
+
+<pre>
+New-NetFirewallRule -Name sshd -DisplayName 'OpenSSH Server (sshd)' 
+-Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22
+</pre>
+
+<p>Проверка:</p>
+
+<pre>
+Get-NetFirewallRule | findstr sshd
+</pre>
+
+<p>Разрешение доступа root/Admin по SSH</p>
+
+<p>Windows не имеет root, эквивалент — Administrator.</p>
+
+<p>По умолчанию Administrator может входить.</p>
+
+<p>Дополнительно убедимся:</p>
+
+<pre>
+net user Administrator
+</pre>
+
+<p>Ожидаем:</p>
+
+<pre>
+Account active Yes
+Account expires Never
+</pre>
+
+<h3>Windows Server 2019 Core</h3>
+<div class="requirements">
+    <h4>Цели по требованиям</h4>
+
+    <p>На Windows Server 2019 Core нужно:</p>
+
+    <ul>
+        <li>Настроить hostname</li>
+        <li>Настроить сетевой интерфейс: (IP, маска, шлюз, DNS)</li>
+        <li>Установить OpenSSH Serve</li>
+        <li>Разрешить SSH v2 всем пользователям</li>
+        <li>Проверить работу SSH</li>
+        
+    </ul>
+</div>
+
+<p>Смена имени компьютера (hostname) через sconfig (самый простой)</p>
+
+<p>В меню sconfig выбрать: Опция 2 — Computer Name</p>
+
+<p>Указать новое имя: DC</p>
+
+<p>Настройка сетевых параметров - Делается также через sconfig</p>
+
+<p>Установка OpenSSH Server</p>
+
+<p>На Windows Server Core используем PowerShell</p>
+
+<pre>
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+</pre>
+
+<p>Запуск и автозапуск SSH</p>
+
+<pre>
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+</pre>
+
+<p>Разрешаем SSH в firewall</p>
+
+<pre>
+New-NetFirewallRule -Name "OpenSSH" -DisplayName "OpenSSH Server" 
+-Enabled True -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow
+</pre>
+
+<h3>Windows 10</h3>
+<div class="requirements">
+    <h4>Цели по требованиям</h4>
+
+    <p>На Windows 10 нужно:</p>
+
+    <ul>
+        <li>Настроить имя ПК</li>
+        <li>Настроить сетевой интерфейс: (IP, маска, шлюз, DNS)</li>
+        <li>Установить OpenSSH Serve</li>
+        <li>Разрешить SSH v2 всем пользователям</li>
+        <li>Проверить работу SSH</li>
+        
+    </ul>
+</div>
+
+
+<p>Смена имени компьютера – через параметры о системе</p>
+<p>Настройка IP / Маски / DNS / Шлюза – через сетевой адаптер</p>
+
+<p>Установка и настройка SSH</p>
+
+<p>На Windows 10 начиная OpenSSH встроен.</p>
+
+<p>Проверяем наличие клиента:</p>
+
+<pre>
+ssh -V
+</pre>
+
+<p>Проверяем наличие сервера:</p>
+
+<pre>
+Get-WindowsCapability -Online | findstr OpenSSH
+</pre>
+
+<p>Если OpenSSH.Client не установлен:</p>
+
+<pre>
+Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0
+</pre>
+
+<p>Если OpenSSH.Server не установлен:</p>
+
+<pre>
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+</pre>
+
+<p>Запуск службы SSH:</p>
+
+<pre>
+Start-Service sshd
+</pre>
+
+<p>Включить автозапуск:</p>
+
+<pre>
+Set-Service -Name sshd -StartupType Automatic
+</pre>
+
+<p>Открываем порт 22 в firewall:</p>
+
+<pre>
+New-NetFirewallRule -Name sshd -DisplayName 'OpenSSH Server (sshd)' 
+-Enabled True -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow
+</pre>
+
+<h3>Debian 10/11</h3>
+
+<div class="requirements">
+    <h4>Цели по требованиям</h4>
+
+    <p>На Debian нужно выполнить:</p>
+
+    <ul>
+        <li>Настроить hostname</li>
+        <li>Настроить сетевой интерфейс: (IP, маска, шлюз, DNS)</li>
+        <li>Создать группу Admins</li>
+        <li>Создать пользователя Admin</li>
+        <li>Добавить Admin в Admins</li>
+        <li>Добавить Admins в sudo (только группа!)</li>
+        <li>Разрешить sudo без дополнительного запроса пароля</li>
+        <li>Разрешить SSH доступ всем пользователям, включая root</li>
+        <li>Ограничить локальный вход root только на tty5</li>
+        <li>Другие tty запретить root</li>
+        <li>Перезапустить SSH и проверить</li>
+    </ul>
+</div>
+
+<pre>
+Настроить имя - hostnamectl set-hostname WEB
+</pre>
+
+<p>Настройка сетевого интерфейса - Сначала определим интерфейс:</p>
+
+<pre>
+ip a
+</pre>
+
+<p>Редактируем конфигурацию сети:</p>
+
+<pre>
+nano /etc/network/interfaces
+
+auto ens33
+iface ens33 inet static
+
+    address 10.0.30.10/24
+    gateway 10.0.30.1
+    dns-nameservers 10.0.30.5
+</pre>
+
+<p>Перезапускаем сеть:</p>
+
+<pre>
+systemctl restart networking
+</pre>
+
+<p>Обновление пакетов:</p>
+
+<pre>
+apt update && apt upgrade -y
+</pre>
+
+<p>Создание группы Admins:</p>
+
+<pre>
+groupadd Admins
+</pre>
+
+<p>Создание пользователя Admin:</p>
+
+<pre>
+useradd Admin
+</pre>
+
+<p>Настраиваем пароль:</p>
+
+<pre>
+passwd Admin
+</pre>
+
+<p>Добавление Admin в группу Admins:</p>
+
+<pre>
+usermod -aG Admins Admin
+</pre>
+
+<p>Разрешить sudo для группы Admins</p>
+
+<p>Устанавливаем sudo:</p>
+
+<pre>
+apt install sudo -y
+</pre>
+
+<p>Редактируем sudoers:</p>
+
+<pre>
+visudo
+</pre>
+
+<p>Добавляем строки:</p>
+
+<pre>
+%Admins ALL=(ALL:ALL) NOPASSWD:ALL
+Admin ALL=(ALL:ALL) NOPASSWD:ALL
+</pre>
+
+<p>Ограничить root доступ по tty</p>
+
+<pre>
+nano /etc/securetty
+</pre>
+
+<p>Оставляем только:</p>
+
+<pre>
+tty5
+</pre>
+
+<p>Установка SSH-сервера:</p>
+
+<pre>
+apt install openssh-server -y
+</pre>
+
+<p>Разрешить SSH root и пароль</p>
+
+<p>Открываем конфигурацию SSH:</p>
+
+<pre>
+nano /etc/ssh/sshd_config
+</pre>
+
+<p>Находим и изменяем строки:</p>
+
+<pre>
+PermitRootLogin yes
+PasswordAuthentication yes
+</pre>
+
+<p>Также убедиться что ChallengeResponseAuthentication выключен:</p>
+
+<pre>
+ChallengeResponseAuthentication no
+</pre>
+
+<p>Перезапуск SSH:</p>
+
+<pre>
+systemctl restart ssh
+</pre>
+
+</section>
+
+<section>
+<h2>Часть 2. Конфигурация активного сетевого оборудования</h2>
+
+<h3>Создание VLAN на всех коммутаторах</h3>
+
+<p>Если vlan &gt; 1000 то прописываем команду:</p>
+
+<pre>
+vtp mode transparent
+</pre>
+
+<pre>
+configure terminal
+
+vlan 1010
+ name WIN
+
+vlan 1011
+ name LIN
+
+vlan 50
+ name CLIENTS
+
+vlan 6
+ name MGMT
+
+vlan 999
+ name NATIVE
+
+vlan 666
+ name ISP
+
+end
+write
+</pre>
+
+<h3>Настройка Port-Channel на каждом S</h3>
+
+<pre>
+config t
+
+interface range fa0/7 - 8
+ channel-group 1 mode active
+</pre>
+
+<p>Если нужно без согласования меняем active на on</p>
+
+<pre>
+interface port-channel 1
+ switchport mode trunk
+ switchport trunk allowed vlan 6,50,1010,1011,999
+ switchport trunk native vlan 999
+ switchport nonegotiate
+end
+</pre>
+
+<h3>Сконфигурировать Management адреса</h3>
+
+<pre>
+interface vlan 6
+ ip address 10.0.100.11 255.255.255.0
+</pre>
+
+<p>На S2 будет 10.0.100.12 и т.д.</p>
+
+<h3>VLAN на конечных устройствах</h3>
+
+<p>Значит S1 назначает VLAN по портам:</p>
+
+<pre>
+interface fa0/21
+ switchport mode access
+ switchport access vlan 1010
+</pre>
+
+<p>На S2 (WEB, VPN, MON, Teacher через SRV1):</p>
+
+<pre>
+interface fa0/21
+ switchport mode access
+ switchport access vlan 1011
+</pre>
+
+<h3>Связь с ISP через VLAN 50</h3>
+
+<pre>
+interface fa0/12
+ switchport mode trunk
+ switchport trunk allowed vlan 50
+ switchport trunk native vlan 999
+ switchport nonegotiate
+</pre>
+
+<h3>Rapid STP + приоритеты</h3>
+
+<p>На всех свитчах:</p>
+
+<pre>
+spanning-tree mode rapid-pvst
+</pre>
+
+<p>На S3 (root):</p>
+
+<pre>
+spanning-tree vlan 6,50,1010,1011,999 priority 4096
+</pre>
+
+<p>На S1 (второй):</p>
+
+<pre>
+spanning-tree vlan 6,50,1010,1011,999 priority 8192
+</pre>
+
+<p>На S2 (третий):</p>
+
+<pre>
+spanning-tree vlan 6,50,1010,1011,999 priority 12288
+</pre>
+
+<h3>Portfast для f0/4 и f0/1 на S3</h3>
+
+<pre>
+interface fa0/4
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+</pre>
+
+<pre>
+interface fa0/1
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+</pre>
+
+<h3>На R1 и R2 выдаем IP адреса</h3>
+
+<pre>
+interface f0/0
+ ip address 10.10.10.129 255.255.255.252
+ no shutdown
+</pre>
+
+<h3>Настраиваем OSPF на R1 и R2</h3>
+
+<pre>
+router ospf 1
+router-id 1.1.1.1
+</pre>
+
+<p>На R2:</p>
+
+<pre>
+router-id 2.2.2.2
+</pre>
+
+<pre>
+network 10.10.10.128 0.0.0.3 area 0
+network 10.0.1.0 0.0.0.255 area 0
+network 217.141.139.0 0.0.3.255 area 0
+
+passive-interface default
+no passive-interface f0/0
+</pre>
+
+<h3>Настраиваем выход в интернет</h3>
+
+<p>Настройка сабинтерфейсов на R1</p>
+
+<pre>
+interface f0/0.1010
+ encapsulation dot1Q 1010
+ ip address 10.0.10.1 255.255.255.0
+</pre>
+
+<pre>
+interface f0/0.1011
+ encapsulation dot1Q 1011
+ ip address 10.0.11.1 255.255.255.0
+</pre>
+
+<h3>WAN-интерфейсы R1</h3>
+
+<pre>
+interface serial1/3
+ ip address 10.0.50.1 255.255.255.252
+ clock rate 64000
+ no shutdown
+</pre>
+
+<h3>Добавим маршрут по умолчанию</h3>
+
+<pre>
+ip route 0.0.0.0 0.0.0.0 10.0.50.2
+</pre>
+
+<h3>Настроим NAT на R1</h3>
+
+<pre>
+access-list 10 permit 10.0.10.0 0.0.0.255
+access-list 10 permit 10.0.11.0 0.0.0.255
+</pre>
+
+<p>Обозначим inside / outside</p>
+
+<pre>
+interface f0/0.1010
+ ip nat inside
+</pre>
+
+<pre>
+interface f0/0.1011
+ ip nat inside
+</pre>
+
+<pre>
+interface serial1/3
+ ip nat outside
+</pre>
+
+<p>Важная команда:</p>
+
+<pre>
+ip nat inside source list 10 interface serial1/3 overload
+</pre>
+
+
+</section>
+<script src="script.js"></script>
+</body>
+</html>
